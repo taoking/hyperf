@@ -157,20 +157,7 @@ class RedisAdapter implements AdapterInterface, EphemeralInterface
 
     public function cleanUp(): void
     {
-        $prefix = join(':', [
-            $this->redisPrefix,
-            $this->nsp->getNamespace(),
-        ]);
-        $iterator = null;
-        while (true) {
-            $keys = $this->redis->scan($iterator, "{$prefix}*");
-            if ($keys === false) {
-                return;
-            }
-            if (! empty($keys)) {
-                $this->redis->del(...$keys);
-            }
-        }
+        RedisKeyCleaner::clean($this->redis, "{$this->redisPrefix}:{$this->nsp->getNamespace()}:");
     }
 
     public function cleanUpExpired(): void

@@ -14,6 +14,7 @@ namespace Hyperf\SocketIOServer\Command;
 
 use Hyperf\Command\Command;
 use Hyperf\Redis\RedisFactory;
+use Hyperf\SocketIOServer\Room\RedisKeyCleaner;
 use Symfony\Component\Console\Input\InputArgument;
 
 class RemoveRedisGarbage extends Command
@@ -31,20 +32,11 @@ class RemoveRedisGarbage extends Command
     {
         $redis = $this->factory->get($this->connection);
         $nsp = $this->input->getArgument('namespace');
-        $prefix = join(':', [
-            $this->redisPrefix,
-            $nsp,
-        ]);
-        $iterator = null;
-        while (true) {
-            $keys = $redis->scan($iterator, "{$prefix}*");
-            if ($keys === false) {
-                return;
-            }
-            if (! empty($keys)) {
-                $redis->del(...$keys);
-            }
-        }
+        $prefix = is_string($nsp) && $nsp !== ''
+            ? "{$this->redisPrefix}:{$nsp}:"
+            : "{$this->redisPrefix}:";
+
+        RedisKeyCleaner::clean($redis, $prefix);
     }
 
     protected function getArguments()
